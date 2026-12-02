@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>トーナメント作成ツール</title>
+    <style>
+        /* 基本スタイル（入力フォームまわりの統一デザイン） */
+        body {
+            font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+            background: #f4f6f9;
+            padding: 12px;
+            margin: 0;
+            color: #1e293b;
+        }
+
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .panel {
+            background: #ffffff;
+            padding: 16px 18px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+            width: 95%;
+            max-width: 480px;
+            box-sizing: border-box;
+        }
+
+        .panel h2 {
+            margin: 0 0 12px 0;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #0f172a;
+            text-align: left;
+            letter-spacing: 0.02em;
+        }
+
+        .panel select,
+        .panel textarea {
+            width: 100%;
+            font-size: 16px;
+            padding: 8px 10px;
+            box-sizing: border-box;
+            color: #0f172a;
+            background-color: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+        }
+
+        .panel textarea {
+            height: 260px;
+            line-height: 1.35;
+            margin: 10px 0 12px 0;
+            resize: vertical;
+        }
+
+        .panel select:hover,
+        .panel textarea:hover {
+            border-color: #94a3b8;
+            background-color: #ffffff;
+        }
+
+        .panel select:focus,
+        .panel textarea:focus {
+            outline: none;
+            background-color: #ffffff;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        /* プレースホルダー（未入力時の見本文字）を綺麗なグレーにする設定 */
+        .panel textarea::placeholder {
+            color: #94a3b8;
+            opacity: 1;
+        }
+
+        .panel .button-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .panel button {
+            flex: 1;
+            min-width: 120px;
+            padding: 9px 14px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            border-radius: 6px;
+            border: none;
+            color: #ffffff;
+            font-weight: 600;
+            font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+            transition: background-color 0.15s ease, transform 0.08s ease, box-shadow 0.15s ease;
+        }
+
+        .panel button:active {
+            transform: translateY(1px);
+        }
+
+        .panel .btn-apply { background-color: #2563eb; }
+        .panel .btn-apply:hover {
+            background-color: #1d4ed8;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+        }
+
+        .panel .btn-random { background-color: #d97706; }
+        .panel .btn-random:hover {
+            background-color: #b45309;
+            box-shadow: 0 2px 6px rgba(217, 119, 6, 0.25);
+        }
+
+        .panel .btn-print { background-color: #0d9488; }
+        .panel .btn-print:hover {
+            background-color: #0f766e;
+            box-shadow: 0 2px 6px rgba(13, 148, 136, 0.25);
+        }
+
+        /* ==========================================
+            ボタンを押したあとの表示エリア（維持）
+           ========================================== */
+        .svg-container {
+            background: #fff;
+            padding: 10px;
+            border-radius: 12px;
+            width: 95%;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            box-sizing: border-box;
+        }
+
+        /* トーナメント内の選手名を明朝体にする */
+        #tournament-svg text {
+            font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "MS PMincho", serif;
+            font-weight: bold;
+        }
+
+        /* 印刷用日付：画面上は隠す */
+        #print-date { display: none; }
+
+        @media print {
+            @page { size: A4 landscape; margin: 10mm; }
+            body {
+                position: relative;
+                background: white;
+                margin: 0;
+                padding: 0;
+                height: 100vh;
+                display: flex;
+                flex-direction: column;
+                justify-content: flex-end;
+            }
+            .panel { display: none !important; }
+            #print-date {
+                display: block !important;
+                position: absolute;
+                top: 0;
+                right: 5mm;
+                font-size: 18px;
+                color: #333;
+                font-weight: normal;
+            }
+            .svg-container {
+                display: block !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                background: none !important;
+            }
+            #tournament-svg {
+                display: block !important;
+                width: 100% !important;
+                height: auto !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="print-date"></div>
+
+    <div class="main-container">
+        <div class="panel">
+            <h2>トーナメント作成ツール</h2>
+            <select id="select-count" onchange="initNames()">
+                <script>
+                    for(let i=3; i<=16; i++) {
+                        document.write(`<option value="${i}" ${i===14?'selected':''}>${i}人</option>`);
+                    }
+                </script>
+            </select>
+            <textarea id="name-area" placeholder="選手1
+選手2
+選手3..."></textarea>
+            <div class="button-group">
+                <button class="btn-apply" onclick="createTournament()">名前を反映</button>
+                <button class="btn-random" onclick="createRandomTournament()">ランダムに反映</button>
+                <button class="btn-print" onclick="window.print()">印刷</button>
+            </div>
+        </div>
+        <div class="svg-container">
+            <svg id="tournament-svg" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+    </div>
+
+    <script>
+        const svg = document.getElementById('tournament-svg');
+        const nameArea = document.getElementById('name-area');
+        const select = document.getElementById('select-count');
+
+        function setTodayDate() {
+            const today = new Date();
+            const y = today.getFullYear();
+            const m = today.getMonth() + 1;
+            const d = today.getDate();
+            document.getElementById('print-date').textContent = `${y}/${m}/${d}`;
+        }
+
+        function initNames() {
+            setTodayDate();
+        }
+
+        // 配列をランダムにシャッフルする関数（Fisher-Yatesアルゴリズム）
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // ランダムにシャッフルしてトーナメントを作成
+        function createRandomTournament() {
+            let input = nameArea.value.trim();
+            if (input === "") {
+                const n = parseInt(select.value);
+                input = Array.from({length: n}, (_, i) => "選手 " + (i + 1)).join('\n');
+                nameArea.value = input;
+            }
+            let names = input.split('\n').filter(s => s.trim() !== "");
+            if (names.length === 0) return;
+
+            let shuffledNames = [...names];
+            shuffledNames = shuffleArray(shuffledNames);
+
+            drawTournamentSvg(shuffledNames);
+        }
+
+        // 通常の反映用
+        function createTournament() {
+            let input = nameArea.value.trim();
+            if (input === "") {
+                const n = parseInt(select.value);
+                input = Array.from({length: n}, (_, i) => "選手 " + (i + 1)).join('\n');
+                nameArea.value = input;
+            }
+            const names = input.split('\n').filter(s => s.trim() !== "");
+            if (names.length === 0) return;
+
+            drawTournamentSvg(names);
+        }
+
+        // 実際にSVGを描画する共通処理
+        function drawTournamentSvg(names) {
+            svg.innerHTML = "";
+            const n = names.length;
+
+            // 16人など大人数でも上に切れないよう、高さを広げつつ高さを調整
+            let LINE_H = 65;
+            let svgHeight = 650;
+            let baseY = 380;
+
+            if (n <= 4) {
+                LINE_H = 100;
+                svgHeight = 520;
+                baseY = 250;
+            } else if (n <= 8) {
+                LINE_H = 80;
+                svgHeight = 580;
+                baseY = 320;
+            }
+
+            svg.setAttribute("viewBox", `0 0 1000 ${svgHeight}`);
+
+            const xStep = 900 / n;
+
+            // 1. 各選手の文字描画（文字サイズ38px）
+            const leafNodes = names.map((name, i) => {
+                const x = 50 + i * xStep + xStep / 2;
+                for (let j = 0; j < name.length; j++) {
+                    const yPos = baseY + 45 + (j * 44);
+                    const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    t.setAttribute("x", x);
+                    t.setAttribute("y", yPos);
+                    t.setAttribute("text-anchor", "middle");
+                    t.style.fontSize = "38px";
+                    if (name[j] === 'ー') {
+                        t.textContent = 'ー';
+                        t.setAttribute("transform", `rotate(90, ${x}, ${yPos - 14})`);
+                    } else {
+                        t.textContent = name[j];
+                    }
+                    svg.appendChild(t);
+                }
+                return { x, y: baseY, isLeaf: true };
+            });
+
+            // 2. 人数ごとの個別分割ルール
+            function getSplitIndex(count) {
+                switch(count) {
+                    case 3:  return 2;
+                    case 4:  return 2;
+                    case 5:  return 2;
+                    case 6:  return 4;
+                    case 7:  return 4;
+                    case 8:  return 4;
+                    case 9:  return 4;
+                    case 10: return 6;
+                    case 11: return 6;
+                    case 12: return 8;
+                    case 13: return 8;
+                    case 14: return 8;
+                    case 15: return 8;
+                    case 16: return 8;
+                    default: return Math.floor(count / 2);
+                }
+            }
+
+            function buildTree(list) {
+                if (list.length === 1) return list[0];
+                if (list.length === 2) {
+                    return { left: list[0], right: list[1] };
+                }
+
+                const count = list.length;
+                const mid = getSplitIndex(count);
+
+                return {
+                    left: buildTree(list.slice(0, mid)),
+                    right: buildTree(list.slice(mid))
+                };
+            }
+
+            const treeStructure = buildTree(leafNodes);
+
+            // 3. 各ノードの高さ（段数）を事前算出
+            function calculateHeights(node) {
+                if (node.isLeaf) {
+                    node.height = 0;
+                    return 0;
+                }
+                const hL = calculateHeights(node.left);
+                const hR = calculateHeights(node.right);
+                node.height = Math.max(hL, hR) + 1;
+                return node.height;
+            }
+            calculateHeights(treeStructure);
+
+            // 4. 線を描画
+            function drawTree(node) {
+                if (node.isLeaf) return node;
+
+                const leftRes = drawTree(node.left);
+                const rightRes = drawTree(node.right);
+
+                const joinY = baseY - (node.height * LINE_H);
+
+                line(leftRes.x, leftRes.y, leftRes.x, joinY);
+                line(rightRes.x, rightRes.y, rightRes.x, joinY);
+                line(leftRes.x, joinY, rightRes.x, joinY);
+
+                const parentX = (leftRes.x + rightRes.x) / 2;
+                return { x: parentX, y: joinY };
+            }
+
+            const root = drawTree(treeStructure);
+
+            // 優勝線
+            if (root) {
+                line(root.x, root.y, root.x, root.y - 25);
+            }
+        }
+
+        function line(x1, y1, x2, y2) {
+            const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            l.setAttribute("stroke", "black");
+            l.setAttribute("stroke-width", "2");
+            l.setAttribute("x1", x1);
+            l.setAttribute("y1", y1);
+            l.setAttribute("x2", x2);
+            l.setAttribute("y2", y2);
+            svg.appendChild(l);
+        }
+
+        window.onload = function() {
+            setTodayDate();
+        };
+    </script>
+</body>
+</html>
